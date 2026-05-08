@@ -76,6 +76,19 @@ class NemoConsoleExtension(GObject.GObject, Nemo.LocationWidgetProvider):
         else:
             self._deactivate_terminal(pane_id)
         self._focus_before_click = None
+    
+    def _on_key_press(self, terminal, event):
+        key = event.keyval
+        ctrl = event.state & Gdk.ModifierType.CONTROL_MASK
+        shift = event.state & Gdk.ModifierType.SHIFT_MASK
+
+        if ctrl and shift and key == Gdk.KEY_C:
+            terminal.copy_clipboard()
+            return True
+        elif ctrl and shift and key == Gdk.KEY_V:
+            terminal.paste_clipboard()
+            return True
+        return False
 
     def _activate_terminal(self, pane_id):
         session = self.sessions[pane_id]
@@ -88,6 +101,7 @@ class NemoConsoleExtension(GObject.GObject, Nemo.LocationWidgetProvider):
         terminal.set_can_focus(True)
         terminal.connect("current-directory-uri-changed", self._on_directory_changed, pane_id)
         terminal.connect("button-press-event", self._on_terminal_button_press, window)
+        terminal.connect("key-press-event", self._on_key_press)
 
         path = self._uri_to_path(uri)
         terminal.spawn_sync(Vte.PtyFlags.DEFAULT, path, ["/bin/bash", "--login"],
